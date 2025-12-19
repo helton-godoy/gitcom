@@ -644,7 +644,22 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
                 throw new Error('Not a git repository');
             }
             
-            await git.push();
+            // Get current branch name
+            const status = await git.status();
+            const currentBranch = status.current;
+            
+            // Check if branch has upstream
+            const branchSummary = await git.branch(['-vv']);
+            const currentBranchInfo = branchSummary.all.find((branch: string) => branch.startsWith('* '));
+            const hasUpstream = currentBranchInfo && currentBranchInfo.includes('[');
+            
+            if (!hasUpstream) {
+                console.log(`GitCom: Branch ${currentBranch} has no upstream, setting up upstream...`);
+                // Push and set upstream in one command
+                await git.push(['-u', 'origin', currentBranch]);
+            } else {
+                await git.push();
+            }
             
             // Mark all commits as pushed
             this.commitHistory.forEach((commit) => (commit.pushed = true));
