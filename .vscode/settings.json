@@ -1,3 +1,10 @@
 {
-    "gitcom.autoStage": true
+    "gitcom.autoStage": true,
+    "files.exclude": {
+        "**/dist": true,
+        "**/out": true,
+        "**/node_modules": true,
+        "**/.git": false
+    },
+    "gitcom.batchCommits": true
 }
