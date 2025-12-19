@@ -1,10 +1,11 @@
-import * as vscode from 'vscode';
-import * as path from 'path';
 import * as fs from 'fs';
+import * as path from 'path';
+import * as vscode from 'vscode';
 import { ChangeAnalyzer } from './change-analyzer';
 import { CommitGrouper } from './commit-grouper';
-import { MessageGenerator } from './message-generator';
 import { CommitOrchestrator } from './commit-orchestrator';
+import { GitAuthHandler } from './git-auth-handler';
+import { MessageGenerator } from './message-generator';
 import { CommitPlan, CommitResult } from './types';
 
 class GitComPanelProvider implements vscode.WebviewViewProvider {
@@ -19,6 +20,7 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
     private commitGrouper: CommitGrouper;
     private messageGenerator: MessageGenerator;
     private commitOrchestrator: CommitOrchestrator;
+    private gitAuthHandler: GitAuthHandler;
 
     constructor(context: vscode.ExtensionContext) {
         console.log('GitCom: Initializing panel provider...');
@@ -36,6 +38,7 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
         this.commitGrouper = new CommitGrouper();
         this.messageGenerator = new MessageGenerator();
         this.commitOrchestrator = new CommitOrchestrator(workspaceRoot);
+        this.gitAuthHandler = new GitAuthHandler(context);
 
         try {
             this.loadCommitHistory();
@@ -104,6 +107,21 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
                         break;
                     case 'editCommit':
                         await this.editCommit(message.index, message.newMessage);
+                        break;
+                    case 'saveGitCredentials':
+                        await this.gitAuthHandler.saveCredentials(message.credentials);
+                        break;
+                    case 'testGitCredentials':
+                        await this.gitAuthHandler.testConnection();
+                        break;
+                    case 'clearGitCredentials':
+                        await this.gitAuthHandler.clearCredentials();
+                        break;
+                    case 'generateSSHKey':
+                        this.gitAuthHandler.generateSSHKey();
+                        break;
+                    case 'createGitHubToken':
+                        this.gitAuthHandler.createGitHubToken();
                         break;
                     default:
                         console.warn('Unknown message from webview:', message);
@@ -628,31 +646,31 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
     private async pushCommits(): Promise<void> {
         try {
             const simpleGit = require('simple-git');
-            
+
             // Get workspace root to ensure we're in the right directory
             const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
             if (!workspaceRoot) {
                 throw new Error('No workspace folder found');
             }
-            
+
             console.log(`GitCom: Pushing from workspace root: ${workspaceRoot}`);
             const git = simpleGit(workspaceRoot);
-            
+
             // Check if we're in a git repository
             const isRepo = await git.checkIsRepo();
             if (!isRepo) {
                 throw new Error('Not a git repository');
             }
-            
+
             // Get current branch name
             const status = await git.status();
             const currentBranch = status.current;
-            
+
             // Check if branch has upstream
             const branchSummary = await git.branch(['-vv']);
             const currentBranchInfo = branchSummary.all.find((branch: string) => branch.startsWith('* '));
             const hasUpstream = currentBranchInfo && currentBranchInfo.includes('[');
-            
+
             if (!hasUpstream) {
                 console.log(`GitCom: Branch ${currentBranch} has no upstream, setting up upstream...`);
                 // Push and set upstream in one command
@@ -660,7 +678,7 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
             } else {
                 await git.push();
             }
-            
+
             // Mark all commits as pushed
             this.commitHistory.forEach((commit) => (commit.pushed = true));
             this.saveCommitHistory();
@@ -669,19 +687,19 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
         } catch (error) {
             console.error('Push error:', error);
             const errorMessage = (error as Error).message;
-            
+
             // Check for authentication errors and provide helpful guidance
-            if (errorMessage.includes('could not read Username') || 
+            if (errorMessage.includes('could not read Username') ||
                 errorMessage.includes('Authentication failed') ||
                 errorMessage.includes('fatal: could not read')) {
-                
+
                 const action = await vscode.window.showErrorMessage(
                     'Git authentication failed. Please configure Git credentials.',
                     'Configure Git Credentials',
                     'Use SSH URL',
                     'Cancel'
                 );
-                
+
                 if (action === 'Configure Git Credentials') {
                     // Open Git credential helper documentation
                     vscode.env.openExternal(vscode.Uri.parse('https://git-scm.com/book/en/v2/Git-Tools-Credential-Storage'));
