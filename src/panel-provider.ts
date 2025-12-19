@@ -668,7 +668,32 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
             vscode.window.showInformationMessage('Commits pushed successfully');
         } catch (error) {
             console.error('Push error:', error);
-            vscode.window.showErrorMessage(`Failed to push commits: ${(error as Error).message}`);
+            const errorMessage = (error as Error).message;
+            
+            // Check for authentication errors and provide helpful guidance
+            if (errorMessage.includes('could not read Username') || 
+                errorMessage.includes('Authentication failed') ||
+                errorMessage.includes('fatal: could not read')) {
+                
+                const action = await vscode.window.showErrorMessage(
+                    'Git authentication failed. Please configure Git credentials.',
+                    'Configure Git Credentials',
+                    'Use SSH URL',
+                    'Cancel'
+                );
+                
+                if (action === 'Configure Git Credentials') {
+                    // Open Git credential helper documentation
+                    vscode.env.openExternal(vscode.Uri.parse('https://git-scm.com/book/en/v2/Git-Tools-Credential-Storage'));
+                } else if (action === 'Use SSH URL') {
+                    // Show how to change to SSH
+                    vscode.window.showInformationMessage(
+                        'To use SSH, run: git remote set-url origin git@github.com:helton-godoy/gitcom.git'
+                    );
+                }
+            } else {
+                vscode.window.showErrorMessage(`Failed to push commits: ${errorMessage}`);
+            }
         }
     }
 
