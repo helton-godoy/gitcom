@@ -654,6 +654,17 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
             }
 
             console.log(`GitCom: Pushing from workspace root: ${workspaceRoot}`);
+
+            // NOVO: Configurar Git com credenciais salvas ANTES de fazer push
+            try {
+                console.log('GitCom: Applying saved credentials before push...');
+                await this.gitAuthHandler.configureGitWithCredentials();
+                console.log('GitCom: Credentials applied successfully');
+            } catch (credError) {
+                console.warn('GitCom: Could not apply credentials, continuing with default Git config:', credError);
+                // Não falhar aqui - continuar com configuração padrão do Git
+            }
+
             const git = simpleGit(workspaceRoot);
 
             // Check if we're in a git repository
@@ -693,20 +704,23 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
                 errorMessage.includes('Authentication failed') ||
                 errorMessage.includes('fatal: could not read')) {
 
+                // MODIFICADO: Sugerir usar a interface de autenticação do GitCom
                 const action = await vscode.window.showErrorMessage(
-                    'Git authentication failed. Please configure Git credentials.',
-                    'Configure Git Credentials',
+                    'Git authentication failed. Please configure Git credentials using GitCom Authentication.',
+                    'Open Git Authentication',
                     'Use SSH URL',
                     'Cancel'
                 );
 
-                if (action === 'Configure Git Credentials') {
-                    // Open Git credential helper documentation
-                    vscode.env.openExternal(vscode.Uri.parse('https://git-scm.com/book/en/v2/Git-Tools-Credential-Storage'));
+                if (action === 'Open Git Authentication') {
+                    // Informar usuário para usar o accordion de autenticação
+                    vscode.window.showInformationMessage(
+                        'Please open the GitCom panel and configure your credentials in the "Git Authentication" section.'
+                    );
                 } else if (action === 'Use SSH URL') {
                     // Show how to change to SSH
                     vscode.window.showInformationMessage(
-                        'To use SSH, run: git remote set-url origin git@github.com:helton-godoy/gitcom.git'
+                        'To use SSH, configure SSH authentication in the GitCom "Git Authentication" section.'
                     );
                 }
             } else {
