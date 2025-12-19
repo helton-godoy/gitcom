@@ -6,5 +6,6 @@
         "**/node_modules": true,
         "**/.git": false
     },
-    "gitcom.batchCommits": true
+    "gitcom.batchCommits": true,
+    "gitcom.commitStyle": "semantic"
 }
