@@ -151,6 +151,143 @@ window.editCommit = editCommit;
 window.editCommitMessage = editCommitMessage;
 window.removeFileFromGroup = removeFileFromGroup;
 
+// ========================================
+// Git Authentication Functions (NEW)
+// ========================================
+
+/**
+ * Alterna campos de autenticação baseado no método selecionado
+ */
+function toggleAuthFields() {
+    try {
+        const authMethod = document.getElementById('auth-method').value;
+
+        // Esconder todos os campos
+        document.getElementById('auth-https-fields').style.display = 'none';
+        document.getElementById('auth-ssh-fields').style.display = 'none';
+        document.getElementById('auth-token-fields').style.display = 'none';
+
+        // Mostrar campos relevantes
+        if (authMethod === 'https') {
+            document.getElementById('auth-https-fields').style.display = 'block';
+        } else if (authMethod === 'ssh') {
+            document.getElementById('auth-ssh-fields').style.display = 'block';
+        } else if (authMethod === 'token') {
+            document.getElementById('auth-token-fields').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Error in toggleAuthFields:', error);
+    }
+}
+
+/**
+ * Salva credenciais Git
+ */
+function saveGitCredentials() {
+    try {
+        const authMethod = document.getElementById('auth-method').value;
+        const credentials = { authMethod: authMethod };
+
+        if (authMethod === 'https') {
+            const username = document.getElementById('auth-username').value;
+            const password = document.getElementById('auth-password').value;
+
+            if (!username || !password) {
+                alert('Please fill in both username and password');
+                return;
+            }
+
+            credentials.username = username;
+            credentials.password = password;
+        } else if (authMethod === 'ssh') {
+            const sshKeyPath = document.getElementById('auth-ssh-key-path').value;
+
+            if (!sshKeyPath) {
+                alert('Please specify SSH key path');
+                return;
+            }
+
+            credentials.sshKeyPath = sshKeyPath;
+        } else if (authMethod === 'token') {
+            const token = document.getElementById('auth-token').value;
+
+            if (!token) {
+                alert('Please provide personal access token');
+                return;
+            }
+
+            credentials.personalAccessToken = token;
+        }
+
+        vscode.postMessage({
+            command: 'saveGitCredentials',
+            credentials: credentials
+        });
+    } catch (error) {
+        console.error('Error in saveGitCredentials:', error);
+    }
+}
+
+/**
+ * Testa credenciais Git
+ */
+function testGitCredentials() {
+    try {
+        vscode.postMessage({ command: 'testGitCredentials' });
+    } catch (error) {
+        console.error('Error in testGitCredentials:', error);
+    }
+}
+
+/**
+ * Limpa credenciais Git salvas
+ */
+function clearGitCredentials() {
+    try {
+        if (confirm('Clear all saved Git credentials?')) {
+            vscode.postMessage({ command: 'clearGitCredentials' });
+
+            // Limpar campos do formulário
+            document.getElementById('auth-username').value = '';
+            document.getElementById('auth-password').value = '';
+            document.getElementById('auth-ssh-key-path').value = '';
+            document.getElementById('auth-token').value = '';
+        }
+    } catch (error) {
+        console.error('Error in clearGitCredentials:', error);
+    }
+}
+
+/**
+ * Gera nova chave SSH
+ */
+function generateSSHKey() {
+    try {
+        vscode.postMessage({ command: 'generateSSHKey' });
+    } catch (error) {
+        console.error('Error in generateSSHKey:', error);
+    }
+}
+
+/**
+ * Abre página do GitHub para criar token
+ */
+function createGitHubToken() {
+    try {
+        vscode.postMessage({ command: 'createGitHubToken' });
+    } catch (error) {
+        console.error('Error in createGitHubToken:', error);
+    }
+}
+
+// Adicionar funções de autenticação ao window para onclick handlers
+window.toggleAuthFields = toggleAuthFields;
+window.saveGitCredentials = saveGitCredentials;
+window.testGitCredentials = testGitCredentials;
+window.clearGitCredentials = clearGitCredentials;
+window.generateSSHKey = generateSSHKey;
+window.createGitHubToken = createGitHubToken;
+
 let currentData = {
     settings: {
         commitStyle: 'conventional',
