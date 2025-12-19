@@ -1,18 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
+
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>GitCom Panel</title>
         <link href="${stylesUri}" rel="stylesheet" />
-        <link
-            rel="stylesheet"
-            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
             integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
-            crossorigin="anonymous"
-            referrerpolicy="no-referrer"
-        />
+            crossorigin="anonymous" referrerpolicy="no-referrer" />
     </head>
+
     <body>
         <div class="section">
             <div class="section-title accordion-header" onclick="toggleAccordion(this)">⚙️ Settings</div>
@@ -100,10 +98,82 @@
                     <input type="number" id="maxCommitMessageLength" min="50" max="100" />
                 </div>
 
-                <div class="setting-row" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vscode-panel-border)">
+                <div class="setting-row"
+                    style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vscode-panel-border)">
                     <button class="small-button" onclick="resetIntelligentCommitSettings()" style="width: 100%">
                         Reset Intelligent Commit Settings
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Git Authentication Section (NEW) -->
+        <div class="section">
+            <div class="section-title accordion-header" onclick="toggleAccordion(this)">🔐 Git Authentication</div>
+            <div class="accordion-body">
+                <div class="setting">
+                    <span class="setting-label block">Authentication Method:</span>
+                    <select id="auth-method" onchange="toggleAuthFields()">
+                        <option value="https">HTTPS (Username/Password)</option>
+                        <option value="ssh">SSH Key</option>
+                        <option value="token">Personal Access Token</option>
+                    </select>
+                </div>
+
+                <!-- HTTPS Authentication Fields -->
+                <div id="auth-https-fields" style="display: block;">
+                    <div class="setting">
+                        <span class="setting-label block">GitHub Username:</span>
+                        <input type="text" id="auth-username" placeholder="your-username" />
+                    </div>
+
+                    <div class="setting">
+                        <span class="setting-label block">Password or Token:</span>
+                        <input type="password" id="auth-password" placeholder="your-password-or-token" />
+                    </div>
+                </div>
+
+                <!-- SSH Authentication Fields -->
+                <div id="auth-ssh-fields" style="display: none;">
+                    <div class="setting">
+                        <span class="setting-label block">SSH Key Path:</span>
+                        <input type="text" id="auth-ssh-key-path" placeholder="/home/user/.ssh/id_rsa" />
+                    </div>
+
+                    <div class="setting-row">
+                        <span class="setting-label">Generate New Key:</span>
+                        <button class="small-button" onclick="generateSSHKey()">Generate SSH Key</button>
+                    </div>
+                </div>
+
+                <!-- Token Authentication Fields -->
+                <div id="auth-token-fields" style="display: none;">
+                    <div class="setting">
+                        <span class="setting-label block">Personal Access Token:</span>
+                        <input type="password" id="auth-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+                    </div>
+
+                    <div class="setting-row">
+                        <span class="setting-label">Create Token:</span>
+                        <button class="small-button" onclick="createGitHubToken()">Generate GitHub Token</button>
+                    </div>
+                </div>
+
+                <div class="setting-row"
+                    style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vscode-panel-border)">
+                    <button class="primary-button" onclick="saveGitCredentials()" style="width: 100%">
+                        Save Git Credentials
+                    </button>
+                </div>
+
+                <div class="setting-row" style="margin-top: 8px;">
+                    <button class="small-button" onclick="testGitCredentials()">Test Connection</button>
+                    <button class="small-button" onclick="clearGitCredentials()">Clear Credentials</button>
+                </div>
+
+                <div id="auth-status" class="auth-status"
+                    style="display: none; margin-top: 12px; padding: 8px; border-radius: 4px; background: var(--vscode-textBlockQuote-background);">
+                    <span id="auth-status-text"></span>
                 </div>
             </div>
         </div>
@@ -170,13 +240,15 @@
             </div>
 
             <div class="commit-plan-actions">
-                <button class="primary-button" onclick="executeCommitPlan()" id="executeButton">Execute Commit Plan</button>
+                <button class="primary-button" onclick="executeCommitPlan()" id="executeButton">Execute Commit
+                    Plan</button>
             </div>
         </div>
 
         <div class="section">
             <div class="section-title">
-                📝 Commit History <span id="unpushedBadge" class="status-badge unpushed" style="display: none">0 unpushed</span>
+                📝 Commit History <span id="unpushedBadge" class="status-badge unpushed" style="display: none">0
+                    unpushed</span>
             </div>
 
             <button class="push-button" onclick="pushCommits()" id="pushButton" disabled>Push All Commits</button>
@@ -186,11 +258,9 @@
             </div>
         </div>
         <script nonce="${nonce}" src="${scriptUri}"></script>
-        <script
-            src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/js/all.min.js"
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/js/all.min.js"
             integrity="sha512-6BTOlkauINO65nLhXhthZMtepgJSghyimIalb+crKRPhvhmsCdnIuGcVbR5/aQY2A+260iC1OPy1oCdB6pSSwQ=="
-            crossorigin="anonymous"
-            referrerpolicy="no-referrer"
-        ></script>
+            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     </body>
+
 </html>
