@@ -628,8 +628,24 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
     private async pushCommits(): Promise<void> {
         try {
             const simpleGit = require('simple-git');
-            const git = simpleGit();
+            
+            // Get workspace root to ensure we're in the right directory
+            const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+            if (!workspaceRoot) {
+                throw new Error('No workspace folder found');
+            }
+            
+            console.log(`GitCom: Pushing from workspace root: ${workspaceRoot}`);
+            const git = simpleGit(workspaceRoot);
+            
+            // Check if we're in a git repository
+            const isRepo = await git.checkIsRepo();
+            if (!isRepo) {
+                throw new Error('Not a git repository');
+            }
+            
             await git.push();
+            
             // Mark all commits as pushed
             this.commitHistory.forEach((commit) => (commit.pushed = true));
             this.saveCommitHistory();
