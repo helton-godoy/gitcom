@@ -949,6 +949,77 @@ class GitComPanelProvider implements vscode.WebviewViewProvider {
             </div>
         </div>
 
+        <!-- Git Authentication Section (NEW) -->
+        <div class="section">
+            <div class="section-title accordion-header" onclick="toggleAccordion(this)">
+                <span><i class="fa-solid fa-lock icon"></i> Git Authentication</span>
+            </div>
+            <div class="accordion-body">
+                <div class="setting">
+                    <span class="setting-label block">Authentication Method:</span>
+                    <select id="auth-method" onchange="toggleAuthFields()">
+                        <option value="https">HTTPS (Username/Password)</option>
+                        <option value="ssh">SSH Key</option>
+                        <option value="token">Personal Access Token</option>
+                    </select>
+                </div>
+
+                <!-- HTTPS Authentication Fields -->
+                <div id="auth-https-fields" style="display: block;">
+                    <div class="setting">
+                        <span class="setting-label block">GitHub Username:</span>
+                        <input type="text" id="auth-username" placeholder="your-username" />
+                    </div>
+
+                    <div class="setting">
+                        <span class="setting-label block">Password or Token:</span>
+                        <input type="password" id="auth-password" placeholder="your-password-or-token" />
+                    </div>
+                </div>
+
+                <!-- SSH Authentication Fields -->
+                <div id="auth-ssh-fields" style="display: none;">
+                    <div class="setting">
+                        <span class="setting-label block">SSH Key Path:</span>
+                        <input type="text" id="auth-ssh-key-path" placeholder="/home/user/.ssh/id_rsa" />
+                    </div>
+
+                    <div class="setting-row">
+                        <span class="setting-label">Generate New Key:</span>
+                        <button class="small-button" onclick="generateSSHKey()">Generate SSH Key</button>
+                    </div>
+                </div>
+
+                <!-- Token Authentication Fields -->
+                <div id="auth-token-fields" style="display: none;">
+                    <div class="setting">
+                        <span class="setting-label block">Personal Access Token:</span>
+                        <input type="password" id="auth-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+                    </div>
+
+                    <div class="setting-row">
+                        <span class="setting-label">Create Token:</span>
+                        <button class="small-button" onclick="createGitHubToken()">Generate GitHub Token</button>
+                    </div>
+                </div>
+
+                <div class="setting-row" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vscode-panel-border)">
+                    <button class="primary-button" onclick="saveGitCredentials()" style="width: 100%">
+                        Save Git Credentials
+                    </button>
+                </div>
+
+                <div class="setting-row" style="margin-top: 8px;">
+                    <button class="small-button" onclick="testGitCredentials()">Test Connection</button>
+                    <button class="small-button" onclick="clearGitCredentials()">Clear Credentials</button>
+                </div>
+
+                <div id="auth-status" class="auth-status" style="display: none; margin-top: 12px; padding: 8px; border-radius: 4px; background: var(--vscode-textBlockQuote-background);">
+                    <span id="auth-status-text"></span>
+                </div>
+            </div>
+        </div>
+
         <div class="section">
             <div class="section-title"><i class="fa-solid fa-robot icon"></i> AI Actions</div>
             <button class="primary-button" onclick="generateCommit()" id="generateButton">Generate AI Commit</button>
